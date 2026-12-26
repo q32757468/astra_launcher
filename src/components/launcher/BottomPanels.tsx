@@ -71,10 +71,10 @@ export function BottomPanels() {
       <Card className="glass-card flex h-[170px] flex-col justify-between gap-0 overflow-hidden rounded-[14px] border-0 bg-transparent px-[18px] py-4 text-[#1E2430] shadow-none">
         <div className="relative z-10 flex items-center justify-between">
           <div className="flex items-baseline gap-1.5">
-            <h2 className="text-[14.5px] font-semibold tracking-[0.01em] text-[#1D2330]">
+            <h2 className="text-[14.5px] font-medium tracking-[0.01em] text-[#1D2330]">
               最近动态
             </h2>
-            <span className="text-[10.5px] font-normal tracking-[0.03em] text-[#6D7689]">
+            <span className="font-latin-sans text-[10.5px] font-normal tracking-[0.04em] text-[#6D7689]">
               / NEWS
             </span>
           </div>
@@ -120,10 +120,10 @@ export function BottomPanels() {
       {/* Card 2: 系统与资源 / SYSTEM & STORAGE */}
       <Card className="glass-card flex h-[170px] flex-col justify-between gap-0 overflow-hidden rounded-[14px] border-0 bg-transparent px-[18px] py-4 text-[#1E2430] shadow-none">
         <div className="relative z-10 flex items-baseline gap-1.5">
-          <h2 className="text-[14.5px] font-semibold tracking-[0.01em] text-[#1D2330]">
+          <h2 className="text-[14.5px] font-medium tracking-[0.01em] text-[#1D2330]">
             系统与资源
           </h2>
-          <span className="text-[10.5px] font-normal tracking-[0.03em] text-[#6D7689]">
+          <span className="font-latin-sans text-[10.5px] font-normal tracking-[0.04em] text-[#6D7689]">
             / SYSTEM &amp; STORAGE
           </span>
         </div>
@@ -187,10 +187,10 @@ export function BottomPanels() {
       {/* Card 3: 启动控制 / LAUNCH */}
       <Card className="glass-card flex h-[170px] flex-col justify-between gap-0 overflow-hidden rounded-[14px] border-0 bg-transparent px-[18px] py-4 text-[#1E2430] shadow-none">
         <div className="relative z-10 flex items-baseline gap-1.5">
-          <h2 className="text-[14.5px] font-semibold tracking-[0.01em] text-[#1D2330]">
+          <h2 className="text-[14.5px] font-medium tracking-[0.01em] text-[#1D2330]">
             启动控制
           </h2>
-          <span className="text-[10.5px] font-normal tracking-[0.03em] text-[#6D7689]">
+          <span className="font-latin-sans text-[10.5px] font-normal tracking-[0.04em] text-[#6D7689]">
             / LAUNCH
           </span>
         </div>
@@ -216,7 +216,7 @@ export function BottomPanels() {
             <span className="text-[15px] leading-tight font-medium tracking-[0.1em] text-white">
               开始游戏
             </span>
-            <span className="mt-0.5 text-[9px] font-normal tracking-[0.19em] text-white/78 uppercase">
+            <span className="font-latin-sans mt-0.5 text-[9px] font-normal tracking-[0.2em] text-white/78 uppercase">
               START GAME
             </span>
           </button>

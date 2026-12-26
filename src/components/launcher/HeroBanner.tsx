@@ -19,7 +19,7 @@ export function HeroBanner() {
         </h1>
 
         <p
-          className="mt-1.5 text-[11.5px] font-medium tracking-[0.08em] text-white/94 uppercase"
+          className="font-latin-sans mt-1.5 text-[11.5px] font-normal tracking-[0.09em] text-white/94 uppercase"
           style={{
             textShadow:
               "0 2px 10px rgba(16, 26, 58, 0.48), 0 1px 2px rgba(12, 20, 46, 0.34)",

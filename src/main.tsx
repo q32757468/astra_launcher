@@ -1,5 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/noto-serif-sc";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import App from "./App";
 import "./index.css";
