@@ -1,0 +1,388 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #dfe5f1;
+  --foreground: #1e2430;
+  --card: #ffffff;
+  --card-foreground: #1e2430;
+  --popover: #ffffff;
+  --popover-foreground: #1e2430;
+  --primary: #253166;
+  --primary-foreground: #ffffff;
+  --secondary: #edf0f7;
+  --secondary-foreground: #262e42;
+  --muted: #eef1f7;
+  --muted-foreground: #6b7486;
+  --accent: #e5eaf5;
+  --accent-foreground: #1f273b;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: rgba(124, 140, 174, 0.2);
+  --input: rgba(124, 140, 174, 0.22);
+  --ring: #4d59ed;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family:
+      "MiSans",
+      "Noto Sans SC",
+      "PingFang SC",
+      "Segoe UI Variable Text",
+      "Segoe UI",
+      "Microsoft YaHei UI",
+      sans-serif;
+  }
+}
+
+/* Editorial serif for "灵与火的织卷" */
+.font-hero-serif {
+  font-family:
+    "Noto Serif SC",
+    "Noto Serif SC SemiBold",
+    "Source Han Serif SC",
+    "Songti SC",
+    Georgia,
+    serif;
+}
+
+/* Serif base for stylized Genshin wordmark */
+.font-wordmark-serif {
+  font-family:
+    "Noto Serif SC",
+    "Source Han Serif SC",
+    "Songti SC",
+    serif;
+}
+
+/* Left sidebar: subtle frosted translucency — softly refracts ambient background colors without being distracting */
+.sidebar-surface {
+  background: linear-gradient(
+    180deg,
+    rgba(226, 232, 244, 0.74) 0%,
+    rgba(233, 238, 247, 0.76) 48%,
+    rgba(241, 244, 251, 0.8) 100%
+  );
+  backdrop-filter: blur(34px) saturate(135%) brightness(1.06);
+  -webkit-backdrop-filter: blur(34px) saturate(135%) brightness(1.06);
+  border-right: 1px solid rgba(255, 255, 255, 0.62);
+}
+
+/* Frosted glass cards — genuine subtle translucency with soft seamless edges & floating shadow */
+.glass-card {
+  position: relative;
+  border-radius: 14px !important;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(250, 252, 255, 0.72) 58%,
+    rgba(246, 249, 255, 0.75) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(145%) brightness(1.06);
+  -webkit-backdrop-filter: blur(24px) saturate(145%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+  box-shadow:
+    0 16px 36px -10px rgba(18, 28, 56, 0.22),
+    0 6px 16px -4px rgba(20, 32, 64, 0.12),
+    0 1px 3px rgba(18, 28, 56, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+/* Hero subtly translucent white pill button ("查看版本更新日志 ->") — balanced 30% white opacity, smooth soft blur */
+.hero-glass-pill {
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow: none;
+}
+
+.hero-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+/* Deep royal midnight-indigo to rich nebula-violet Start Button matching original design */
+.launch-btn-bg {
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      ellipse 42% 88% at 77% 36%,
+      rgba(170, 158, 255, 0.26) 0%,
+      rgba(126, 114, 224, 0.12) 52%,
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 34% 72% at 14% 86%,
+      rgba(74, 108, 224, 0.2) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      95deg,
+      #1d2754 0%,
+      #253268 38%,
+      #363e7c 68%,
+      #4e498c 88%,
+      #5f5398 100%
+    );
+  box-shadow:
+    0 10px 22px -5px rgba(30, 40, 106, 0.44),
+    0 4px 10px -2px rgba(68, 60, 146, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 rgba(12, 18, 48, 0.34);
+}
+
+.launch-btn-bg:hover {
+  background:
+    radial-gradient(
+      ellipse 44% 92% at 77% 36%,
+      rgba(186, 174, 255, 0.34) 0%,
+      rgba(138, 126, 236, 0.16) 52%,
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 34% 72% at 14% 86%,
+      rgba(86, 120, 236, 0.26) 0%,
+      transparent 70%
+    ),
+    linear-gradient(
+      95deg,
+      #232f64 0%,
+      #2c3b7a 38%,
+      #3f488e 68%,
+      #59539e 88%,
+      #6b5eaa 100%
+    );
+  box-shadow:
+    0 12px 26px -5px rgba(34, 44, 118, 0.52),
+    0 5px 12px -2px rgba(78, 68, 160, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(12, 18, 48, 0.34);
+}
+
+/* Celestial constellation animations inside the Start Game button */
+@keyframes launch-nebula-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translateY(-50%) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1.06);
+  }
+}
+
+@keyframes launch-constellation-rise {
+  0% {
+    transform: translateY(48px);
+  }
+  100% {
+    transform: translateY(-48px);
+  }
+}
+
+@keyframes launch-constellation-sway {
+  0%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes launch-constellation-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes launch-constellation-lines {
+  0%,
+  100% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes launch-node-twinkle-main {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(0.94) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(12deg);
+  }
+}
+
+@keyframes launch-node-twinkle {
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+
+@keyframes launch-dust-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+.launch-nebula-breathe {
+  animation: launch-nebula-breathe 5.5s ease-in-out infinite;
+}
+
+.launch-constellation-rise {
+  animation: launch-constellation-rise 13s linear -6.5s infinite;
+}
+
+.launch-constellation-sway {
+  animation: launch-constellation-sway 7.5s ease-in-out infinite;
+}
+
+.launch-constellation-spin {
+  transform-origin: 0px 0px;
+  animation: launch-constellation-spin 16s linear infinite;
+  transition: filter 0.3s ease;
+}
+
+.launch-constellation-lines {
+  animation: launch-constellation-lines 4.6s ease-in-out infinite;
+}
+
+.launch-node-main {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: launch-node-twinkle-main 3.4s ease-in-out infinite;
+}
+
+.launch-node-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: launch-node-twinkle 4.2s ease-in-out 0.4s infinite;
+}
+
+.launch-node-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: launch-node-twinkle 3.8s ease-in-out 1.3s infinite;
+}
+
+.launch-node-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: launch-node-twinkle 4.6s ease-in-out 2.1s infinite;
+}
+
+.launch-dust-1 {
+  animation: launch-dust-twinkle 3s ease-in-out infinite;
+}
+
+.launch-dust-2 {
+  animation: launch-dust-twinkle 3.8s ease-in-out 1s infinite;
+}
+
+.launch-dust-3 {
+  animation: launch-dust-twinkle 4.4s ease-in-out 1.9s infinite;
+}
+
+.launch-hover-sheen {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.launch-btn-bg:hover .launch-hover-sheen {
+  opacity: 1;
+  transform: translateX(320%);
+}
+
+.launch-btn-bg:hover .launch-constellation-spin {
+  filter: drop-shadow(0 0 3px rgba(212, 224, 255, 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-nebula-breathe,
+  .launch-constellation-rise,
+  .launch-constellation-sway,
+  .launch-constellation-spin,
+  .launch-constellation-lines,
+  .launch-node-main,
+  .launch-node-1,
+  .launch-node-2,
+  .launch-node-3,
+  .launch-dust-1,
+  .launch-dust-2,
+  .launch-dust-3 {
+    animation: none;
+  }
+}
