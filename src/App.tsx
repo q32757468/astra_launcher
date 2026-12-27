@@ -1,56 +1,147 @@
-import { useState } from "react";
-import heroBg from "@/assets/bg_kv.jpg";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BackgroundCarousel } from "@/components/launcher/BackgroundCarousel";
 import { BottomPanels } from "@/components/launcher/BottomPanels";
-import { HeroBanner } from "@/components/launcher/HeroBanner";
+import { SettingsPanel } from "@/components/launcher/SettingsPanel";
 import { Sidebar, type NavKey } from "@/components/launcher/Sidebar";
 import { WindowControls } from "@/components/launcher/WindowControls";
+import { useGameSettings } from "@/hooks/useGameSettings";
+import { useLauncherBackgrounds } from "@/hooks/useLauncherBackgrounds";
+
+type LaunchNotice = { type: "success" | "error"; message: string };
+type SettingsNotice = { type: "success" | "error" | "info"; message: string };
 
 export function App() {
   const [activeNav, setActiveNav] = useState<NavKey>("home");
+  const { imageUrl, handleImageError } = useLauncherBackgrounds();
+  const {
+    isTauri,
+    settings,
+    loading,
+    saving,
+    launching,
+    refreshSettings,
+    saveGameDir,
+    resetGameDir,
+    launchGame,
+  } = useGameSettings();
+
+  const [launchNotice, setLaunchNotice] = useState<LaunchNotice | null>(null);
+  const [settingsNotice, setSettingsNotice] = useState<SettingsNotice | null>(
+    null
+  );
+  const launchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (launchTimerRef.current !== null) {
+        window.clearTimeout(launchTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showLaunchNotice = useCallback(
+    (next: LaunchNotice, autoClearMs: number) => {
+      if (launchTimerRef.current !== null) {
+        window.clearTimeout(launchTimerRef.current);
+        launchTimerRef.current = null;
+      }
+      setLaunchNotice(next);
+      launchTimerRef.current = window.setTimeout(() => {
+        setLaunchNotice(null);
+        launchTimerRef.current = null;
+      }, autoClearMs);
+    },
+    []
+  );
+
+  const handleSelectNav = useCallback((key: NavKey) => {
+    setActiveNav(key);
+    setLaunchNotice(null);
+  }, []);
+
+  const handleClearSettingsNotice = useCallback(() => {
+    setSettingsNotice(null);
+  }, []);
+
+  const handleLaunchGame = useCallback(async () => {
+    if (isTauri && settings && !settings.validation.valid) {
+      setSettingsNotice({
+        type: "info",
+        message: settings.gameDir
+          ? `${settings.validation.message}，请重新选择游戏启动目录`
+          : "尚未配置游戏启动目录，请先选择目录后再启动游戏",
+      });
+      setActiveNav("settings");
+      return;
+    }
+
+    try {
+      const result = await launchGame();
+      showLaunchNotice(
+        { type: "success", message: `已启动原神（${result.clientLabel}）` },
+        4000
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "启动游戏失败，请稍后重试";
+      showLaunchNotice({ type: "error", message }, 6000);
+    }
+  }, [isTauri, launchGame, settings, showLaunchNotice]);
 
   return (
-    <div className="relative flex h-screen w-screen overflow-hidden bg-[#DFE5F1]">
+    <div className="relative flex h-screen w-screen overflow-hidden bg-background">
       {/* Frameless Window Drag Bar & Minimal Top-Right Controls */}
       <WindowControls />
 
-      {/* Full-Window Background Artwork */}
-      <img
-        src={heroBg}
-        alt="原神主视觉背景"
-        draggable={false}
-        className="pointer-events-none absolute inset-0 h-full w-full scale-[1.01] object-cover object-[center_82%] brightness-[1.03] contrast-[1.01] saturate-[1.02]"
+      {/* Left Navigation Sidebar with seamless edge-mirrored ambient background */}
+      <Sidebar
+        activeNav={activeNav}
+        onSelectNav={handleSelectNav}
+        imageUrl={imageUrl}
       />
 
-      {/* Left Frosted Acrylic Navigation Sidebar */}
-      <Sidebar activeNav={activeNav} onSelectNav={setActiveNav} />
-
-      {/* Right Main Hero Canvas */}
-      <main className="relative z-10 flex h-full flex-1 flex-col justify-between overflow-hidden">
-        {/* Soft upper-left sky veil so hero typography stays clean and crisp */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 46% 52% at 15% 24%, rgba(34, 50, 92, 0.32) 0%, rgba(44, 62, 108, 0.12) 54%, rgba(255, 255, 255, 0) 86%)",
-          }}
+      {/* Right Main Canvas: Full unobstructed official wallpaper + view content */}
+      <main className="relative z-10 flex h-full flex-1 flex-col justify-end overflow-hidden bg-background">
+        {/* Session background wallpaper confined strictly to the right canvas */}
+        <BackgroundCarousel
+          imageUrl={imageUrl}
+          onImageError={handleImageError}
         />
 
-        {/* Very light bottom air haze so floating card shadows read gently without blocking glass translucency */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[160px]"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(240, 244, 252, 0) 0%, rgba(235, 240, 250, 0.08) 55%, rgba(230, 236, 248, 0.18) 100%)",
-          }}
-        />
+        {activeNav === "settings" ? (
+          <SettingsPanel
+            isTauri={isTauri}
+            settings={settings}
+            loading={loading}
+            saving={saving}
+            initialNotice={settingsNotice}
+            onClearInitialNotice={handleClearSettingsNotice}
+            onRefresh={refreshSettings}
+            onSaveDir={saveGameDir}
+            onResetDir={resetGameDir}
+          />
+        ) : (
+          <>
+            {/* Very light bottom air haze so floating card shadows read gently without blocking glass translucency */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[160px]"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(240, 244, 252, 0) 0%, rgba(235, 240, 250, 0.08) 55%, rgba(230, 236, 248, 0.18) 100%)",
+              }}
+            />
 
-        {/* Top-Left Hero Content */}
-        <HeroBanner />
-
-        {/* Bottom 3-Column Luminous Frosted Glass Cards */}
-        <BottomPanels />
+            {/* Bottom 3-Column Luminous Frosted Glass Cards */}
+            <BottomPanels
+              gameSettings={settings}
+              launching={launching}
+              launchNotice={launchNotice}
+              onLaunch={handleLaunchGame}
+              onOpenSettings={() => handleSelectNav("settings")}
+            />
+          </>
+        )}
       </main>
     </div>
   );

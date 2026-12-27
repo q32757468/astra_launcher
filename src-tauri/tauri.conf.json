@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "Astra Launcher - 原神",
-        "width": 1280,
-        "height": 740,
+        "width": 1436,
+        "height": 720,
         "minWidth": 1120,
         "minHeight": 660,
         "center": true,

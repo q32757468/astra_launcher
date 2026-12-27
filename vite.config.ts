@@ -31,6 +31,13 @@ export default defineConfig(() => ({
           port: 1421,
         }
       : undefined,
+    proxy: {
+      "/api/mihoyo": {
+        target: "https://hyp-api.mihoyo.com",
+        changeOrigin: true,
+        rewrite: (reqPath) => reqPath.replace(/^\/api\/mihoyo/, ""),
+      },
+    },
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],

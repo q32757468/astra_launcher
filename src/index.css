@@ -50,6 +50,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-tertiary-foreground: var(--tertiary-foreground);
+  --color-success: var(--success);
+  --color-nav-active: var(--nav-active);
+  --color-nav-hover: var(--nav-hover);
 }
 
 :root {
@@ -60,10 +64,11 @@
   --card-foreground: #1e2430;
   --popover: #ffffff;
   --popover-foreground: #1e2430;
-  --primary: #253166;
+  --primary: #363e7c;
   --primary-foreground: #ffffff;
   --secondary: #edf0f7;
   --secondary-foreground: #262e42;
+  --tertiary-foreground: #3f495f;
   --muted: #eef1f7;
   --muted-foreground: #6b7486;
   --accent: #e5eaf5;
@@ -71,7 +76,37 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: rgba(124, 140, 174, 0.2);
   --input: rgba(124, 140, 174, 0.22);
-  --ring: #4d59ed;
+  --ring: #363e7c;
+
+  /* Launcher semantic tokens */
+  --success: #43c570;
+  --nav-active: rgba(188, 199, 223, 0.55);
+  --nav-hover: rgba(188, 199, 223, 0.25);
+  --sidebar-bg:
+    linear-gradient(
+      90deg,
+      rgba(238, 242, 250, 0.8) 0%,
+      rgba(232, 237, 248, 0.68) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(226, 232, 244, 0.16) 0%,
+      rgba(233, 238, 247, 0.12) 48%,
+      rgba(241, 244, 251, 0.22) 100%
+    );
+  --sidebar-border: rgba(255, 255, 255, 0.56);
+  --glass-bg: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(250, 252, 255, 0.72) 58%,
+    rgba(246, 249, 255, 0.75) 100%
+  );
+  --glass-border: rgba(255, 255, 255, 0.32);
+  --glass-shadow:
+    0 16px 36px -10px rgba(18, 28, 56, 0.22),
+    0 6px 16px -4px rgba(20, 32, 64, 0.12),
+    0 1px 3px rgba(18, 28, 56, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 @layer base {
@@ -135,37 +170,23 @@
     sans-serif;
 }
 
-/* Left sidebar: subtle frosted translucency — softly refracts ambient background colors without being distracting */
+/* Left sidebar: frosted acrylic refracting the edge-mirrored ambient artwork with gentle left-to-right falloff */
 .sidebar-surface {
-  background: linear-gradient(
-    180deg,
-    rgba(226, 232, 244, 0.74) 0%,
-    rgba(233, 238, 247, 0.76) 48%,
-    rgba(241, 244, 251, 0.8) 100%
-  );
-  backdrop-filter: blur(34px) saturate(135%) brightness(1.06);
-  -webkit-backdrop-filter: blur(34px) saturate(135%) brightness(1.06);
-  border-right: 1px solid rgba(255, 255, 255, 0.62);
+  background: var(--sidebar-bg);
+  backdrop-filter: blur(38px) saturate(155%) brightness(1.06);
+  -webkit-backdrop-filter: blur(38px) saturate(155%) brightness(1.06);
+  border-right: 1px solid var(--sidebar-border);
 }
 
 /* Frosted glass cards — genuine subtle translucency with soft seamless edges & floating shadow */
 .glass-card {
   position: relative;
   border-radius: 14px !important;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(250, 252, 255, 0.72) 58%,
-    rgba(246, 249, 255, 0.75) 100%
-  ) !important;
+  background: var(--glass-bg) !important;
   backdrop-filter: blur(24px) saturate(145%) brightness(1.06);
   -webkit-backdrop-filter: blur(24px) saturate(145%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.32) !important;
-  box-shadow:
-    0 16px 36px -10px rgba(18, 28, 56, 0.22),
-    0 6px 16px -4px rgba(20, 32, 64, 0.12),
-    0 1px 3px rgba(18, 28, 56, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow) !important;
 }
 
 /* Hero subtly translucent white pill button ("查看版本更新日志 ->") — balanced 30% white opacity, smooth soft blur */
@@ -182,7 +203,7 @@
   border-color: rgba(255, 255, 255, 0.8);
 }
 
-/* Deep royal midnight-indigo to rich nebula-violet Start Button matching original design */
+/* Fixed cosmic brand gradient for Start Button (deep royal midnight-indigo to nebula-violet) */
 .launch-btn-bg {
   border-radius: 10px;
   background:
