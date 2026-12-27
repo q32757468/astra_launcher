@@ -6,6 +6,7 @@ use std::time::Duration;
 use tauri::ipc::Response;
 use tauri::Manager;
 
+mod fps_unlock;
 mod settings;
 
 const MIHOYO_GAME_BASIC_INFO_URL: &str = "https://hyp-api.mihoyo.com/hyp/hyp-connect/api/getAllGameBasicInfo?launcher_id=jGHBHlcOq1&language=zh-cn";
@@ -276,7 +277,10 @@ pub fn run() {
             settings::get_game_settings,
             settings::set_game_dir,
             settings::reset_game_dir,
-            settings::launch_game
+            settings::launch_game,
+            fps_unlock::get_fps_unlock_state,
+            fps_unlock::save_fps_unlock_settings,
+            fps_unlock::check_and_update_unlocker_stub
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

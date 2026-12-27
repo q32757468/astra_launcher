@@ -30,6 +30,8 @@ export interface GameSettingsState {
 export interface LaunchResult {
   exePath: string;
   clientLabel: string;
+  fpsMessage?: string | null;
+  fpsWarning?: boolean;
 }
 
 export function isTauriRuntime(): boolean {

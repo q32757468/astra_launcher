@@ -61,7 +61,7 @@ const SERVER_OPTIONS = [
 ];
 
 interface LaunchNotice {
-  type: "success" | "error";
+  type: "success" | "error" | "info";
   message: string;
 }
 
@@ -225,14 +225,18 @@ export function BottomPanels({
                 className={
                   launchNotice.type === "success"
                     ? "size-[6.5px] shrink-0 rounded-full bg-success shadow-[0_0_6px_color-mix(in_srgb,var(--success)_55%,transparent)]"
-                    : "size-[6.5px] shrink-0 rounded-full bg-destructive"
+                    : launchNotice.type === "info"
+                      ? "size-[6.5px] shrink-0 rounded-full bg-primary"
+                      : "size-[6.5px] shrink-0 rounded-full bg-destructive"
                 }
               />
               <span
                 className={
                   launchNotice.type === "error"
                     ? "truncate text-destructive"
-                    : "truncate text-emerald-700"
+                    : launchNotice.type === "info"
+                      ? "truncate text-primary"
+                      : "truncate text-emerald-700"
                 }
                 title={launchNotice.message}
               >

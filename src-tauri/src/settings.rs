@@ -2,8 +2,16 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 
 const SETTINGS_FILENAME: &str = "settings.json";
+static SETTINGS_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+
+pub(crate) fn with_settings_lock<T>(f: impl FnOnce() -> T) -> T {
+    let lock = SETTINGS_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    f()
+}
 
 #[derive(Debug, Clone, Copy)]
 struct ClientSpec {
@@ -34,11 +42,45 @@ const HOYOPLAY_TARGETS: [(&str, &str, &str); 2] = [
     (r"Software\Cognosphere\HYP", "hk4e_global", "global"),
 ];
 
+fn default_target_fps() -> i32 {
+    120
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FpsUnlockSettings {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default = "default_target_fps")]
+    pub target_fps: i32,
+    #[serde(default)]
+    pub power_save: bool,
+}
+
+impl Default for FpsUnlockSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            target_fps: default_target_fps(),
+            power_save: false,
+        }
+    }
+}
+
+impl FpsUnlockSettings {
+    pub fn sanitize(mut self) -> Self {
+        self.target_fps = self.target_fps.clamp(10, 1000);
+        self
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct StoredSettings {
+pub(crate) struct StoredSettings {
     #[serde(default)]
-    game_dir: Option<String>,
+    pub game_dir: Option<String>,
+    #[serde(default)]
+    pub fps_unlock: FpsUnlockSettings,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -77,6 +119,8 @@ pub struct GameSettingsState {
 pub struct LaunchResult {
     pub exe_path: String,
     pub client_label: String,
+    pub fps_message: Option<String>,
+    pub fps_warning: bool,
 }
 
 fn normalize_dir_string(raw: &str) -> String {
@@ -99,17 +143,22 @@ fn settings_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join(SETTINGS_FILENAME))
 }
 
-fn read_stored_settings(app: &tauri::AppHandle) -> StoredSettings {
+pub(crate) fn read_stored_settings(app: &tauri::AppHandle) -> StoredSettings {
     let Ok(path) = settings_file_path(app) else {
         return StoredSettings::default();
     };
     let Ok(content) = fs::read_to_string(path) else {
         return StoredSettings::default();
     };
-    serde_json::from_str::<StoredSettings>(&content).unwrap_or_default()
+    let mut settings = serde_json::from_str::<StoredSettings>(&content).unwrap_or_default();
+    settings.fps_unlock = settings.fps_unlock.sanitize();
+    settings
 }
 
-fn write_stored_settings(app: &tauri::AppHandle, settings: &StoredSettings) -> Result<(), String> {
+pub(crate) fn write_stored_settings(
+    app: &tauri::AppHandle,
+    settings: &StoredSettings,
+) -> Result<(), String> {
     let path = settings_file_path(app)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("无法创建配置目录：{e}"))?;
@@ -568,18 +617,22 @@ pub fn set_game_dir(app: tauri::AppHandle, dir: String) -> Result<GameSettingsSt
         return Err(validation.message);
     }
 
-    let mut stored = read_stored_settings(&app);
-    stored.game_dir = Some(normalized);
-    write_stored_settings(&app, &stored)?;
+    with_settings_lock(|| {
+        let mut stored = read_stored_settings(&app);
+        stored.game_dir = Some(normalized);
+        write_stored_settings(&app, &stored)
+    })?;
 
     Ok(build_settings_state(&app))
 }
 
 #[tauri::command]
 pub fn reset_game_dir(app: tauri::AppHandle) -> Result<GameSettingsState, String> {
-    let mut stored = read_stored_settings(&app);
-    stored.game_dir = None;
-    write_stored_settings(&app, &stored)?;
+    with_settings_lock(|| {
+        let mut stored = read_stored_settings(&app);
+        stored.game_dir = None;
+        write_stored_settings(&app, &stored)
+    })?;
 
     Ok(build_settings_state(&app))
 }
@@ -603,14 +656,23 @@ pub async fn launch_game(app: tauri::AppHandle) -> Result<LaunchResult, String> 
         .client_label
         .unwrap_or_else(|| "原神".to_string());
 
+    // Capture whether a game instance was already running before spawning a new one
+    // so the FPS unlocker never trusts a stale IPC_STATUS_READY flag from a closed game.
+    let pre_launch_pid = crate::fps_unlock::current_game_pid();
+
     let exe_clone = exe_path.clone();
     let dir_clone = game_dir;
     tauri::async_runtime::spawn_blocking(move || launch_executable(&exe_clone, &dir_clone))
         .await
         .map_err(|e| format!("启动任务执行失败：{e}"))??;
 
+    let (fps_message, fps_warning) =
+        crate::fps_unlock::maybe_start_fps_unlocker(&app, pre_launch_pid);
+
     Ok(LaunchResult {
         exe_path,
         client_label,
+        fps_message,
+        fps_warning,
     })
 }

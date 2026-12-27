@@ -1,0 +1,239 @@
+name: Sync and Build UnlockerStub
+
+on:
+  schedule:
+    # Daily check at 04:00 UTC (12:00 UTC+8)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force rebuild and republish even if upstream commit is unchanged"
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - ".github/workflows/sync-unlocker-stub.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-unlocker-stub
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: "34736384/genshin-fps-unlock"
+  UPSTREAM_BRANCH: "netcore"
+  RELEASE_TAG: "unlocker-stub"
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build-and-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Check upstream UnlockerStub changes
+        id: check
+        shell: pwsh
+        env:
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          $headers = @{
+            "User-Agent"    = "astra-launcher-ci"
+            "Accept"        = "application/vnd.github+json"
+            "Authorization" = "Bearer $env:GH_TOKEN"
+          }
+
+          $commitsUrl = "https://api.github.com/repos/$env:UPSTREAM_REPO/commits?sha=$env:UPSTREAM_BRANCH&path=UnlockerStub&per_page=1"
+          $commits = Invoke-RestMethod -Uri $commitsUrl -Headers $headers
+          if (-not $commits -or $commits.Count -eq 0) {
+            throw "Failed to fetch upstream commit info for UnlockerStub"
+          }
+
+          $upstreamCommit = $commits[0].sha
+          $shortSha = $upstreamCommit.Substring(0, 7)
+
+          $upstreamVersion = "$env:UPSTREAM_BRANCH-$shortSha"
+          try {
+            $releaseUrl = "https://api.github.com/repos/$env:UPSTREAM_REPO/releases/latest"
+            $upstreamRelease = Invoke-RestMethod -Uri $releaseUrl -Headers $headers
+            if ($upstreamRelease.tag_name) {
+              $upstreamVersion = $upstreamRelease.tag_name
+            }
+          }
+          catch {
+            Write-Warning "Failed to query upstream latest release tag; falling back to $upstreamVersion"
+          }
+
+          $currentCommit = ""
+          $tmpDir = Join-Path $env:RUNNER_TEMP "prev-stub"
+          if (Test-Path $tmpDir) { Remove-Item -Recurse -Force $tmpDir }
+          New-Item -ItemType Directory -Path $tmpDir | Out-Null
+
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release download $env:RELEASE_TAG -p manifest.json --dir $tmpDir --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) {
+              throw "Release $env:RELEASE_TAG exists, but failed to download manifest.json"
+            }
+            $manifestPath = Join-Path $tmpDir "manifest.json"
+            if (Test-Path $manifestPath) {
+              $prevManifest = Get-Content -Raw $manifestPath | ConvertFrom-Json
+              $currentCommit = $prevManifest.upstreamCommit
+            }
+          } else {
+            Write-Host "Release $env:RELEASE_TAG does not exist yet; will perform initial build."
+          }
+
+          $force = $env:INPUT_FORCE -eq "true"
+          $shouldBuild = ($force -or ($upstreamCommit -ne $currentCommit)).ToString().ToLowerInvariant()
+
+          "upstream_commit=$upstreamCommit" >> $env:GITHUB_OUTPUT
+          "upstream_version=$upstreamVersion" >> $env:GITHUB_OUTPUT
+          "short_sha=$shortSha" >> $env:GITHUB_OUTPUT
+          "should_build=$shouldBuild" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Upstream version: $upstreamVersion ($upstreamCommit)"
+          Write-Host "Current published commit: $currentCommit"
+          Write-Host "Should build: $shouldBuild (force=$force)"
+
+      - name: Checkout upstream repository
+        if: steps.check.outputs.should_build == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ steps.check.outputs.upstream_commit }}
+          path: upstream
+          fetch-depth: 1
+
+      - name: Setup MSBuild
+        if: steps.check.outputs.should_build == 'true'
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build UnlockerStub.dll (Release x64)
+        if: steps.check.outputs.should_build == 'true'
+        shell: pwsh
+        env:
+          UPSTREAM_VERSION: ${{ steps.check.outputs.upstream_version }}
+          UPSTREAM_COMMIT: ${{ steps.check.outputs.upstream_commit }}
+        run: |
+          $workspace = (Get-Location).Path
+          $upstreamDir = Join-Path $workspace "upstream"
+          $projPath = Join-Path $upstreamDir "UnlockerStub\UnlockerStub.vcxproj"
+          $outDir = Join-Path $workspace "dist-stub"
+
+          if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
+          New-Item -ItemType Directory -Path $outDir | Out-Null
+
+          # Auto-detect installed MSVC toolset (UnlockerStub.vcxproj targets v145; fall back to v143/v142 on older runners)
+          $toolset = ""
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            if ($vsPath) {
+              $toolsetRoots = Get-ChildItem -Path (Join-Path $vsPath "MSBuild\Microsoft\VC") -Directory -ErrorAction SilentlyContinue
+              foreach ($candidate in @("v145", "v143", "v142")) {
+                foreach ($root in $toolsetRoots) {
+                  $candidatePath = Join-Path $root.FullName "Platforms\x64\PlatformToolsets\$candidate"
+                  if (Test-Path $candidatePath) {
+                    $toolset = $candidate
+                    break
+                  }
+                }
+                if ($toolset) { break }
+              }
+            }
+          }
+
+          $upstreamDirFwd = $upstreamDir.Replace('\', '/').TrimEnd('/') + '/'
+          $outDirFwd = $outDir.Replace('\', '/').TrimEnd('/') + '/'
+
+          $msbuildArgs = @(
+            $projPath,
+            "/p:Configuration=Release",
+            "/p:Platform=x64",
+            "/p:SolutionDir=$upstreamDirFwd",
+            "/p:OutDir=$outDirFwd",
+            "/m"
+          )
+          if ($toolset) {
+            Write-Host "Using detected PlatformToolset: $toolset"
+            $msbuildArgs += "/p:PlatformToolset=$toolset"
+          } else {
+            Write-Warning "Could not detect PlatformToolset explicitly; using project default."
+          }
+
+          & msbuild @msbuildArgs
+          if ($LASTEXITCODE -ne 0) {
+            throw "MSBuild failed with exit code $LASTEXITCODE"
+          }
+
+          $dllPath = Join-Path $outDir "UnlockerStub.dll"
+          if (-not (Test-Path $dllPath)) {
+            throw "Expected output not found: $dllPath"
+          }
+
+          $sha256 = (Get-FileHash -Path $dllPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $size = (Get-Item -Path $dllPath).Length
+          $builtAt = (Get-Date).ToUniversalTime().ToString("o")
+
+          "$sha256  UnlockerStub.dll" | Set-Content -Path (Join-Path $outDir "UnlockerStub.dll.sha256") -Encoding ascii
+          Copy-Item -Path (Join-Path $upstreamDir "LICENSE") -Destination (Join-Path $outDir "LICENSE") -Force
+
+          $manifest = [ordered]@{
+            version        = $env:UPSTREAM_VERSION
+            upstreamCommit = $env:UPSTREAM_COMMIT
+            upstreamRepo   = $env:UPSTREAM_REPO
+            upstreamBranch = $env:UPSTREAM_BRANCH
+            assetName      = "UnlockerStub.dll"
+            downloadUrl    = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:RELEASE_TAG/UnlockerStub.dll"
+            sha256         = $sha256
+            size           = $size
+            builtAt        = $builtAt
+          }
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $outDir "manifest.json") -Encoding utf8
+
+          Write-Host "Built UnlockerStub.dll ($size bytes, sha256=$sha256)"
+
+      - name: Publish UnlockerStub release
+        if: steps.check.outputs.should_build == 'true'
+        shell: pwsh
+        env:
+          UPSTREAM_VERSION: ${{ steps.check.outputs.upstream_version }}
+          UPSTREAM_COMMIT: ${{ steps.check.outputs.upstream_commit }}
+          SHORT_SHA: ${{ steps.check.outputs.short_sha }}
+        run: |
+          $notes = @"
+          Automated build of ``UnlockerStub.dll`` synced from [``$env:UPSTREAM_REPO``](https://github.com/$env:UPSTREAM_REPO) (``$env:UPSTREAM_BRANCH``).
+
+          - Version: ``$env:UPSTREAM_VERSION``
+          - Upstream commit: ``$env:UPSTREAM_COMMIT`` (``$env:SHORT_SHA``)
+          - License: MIT (see attached ``LICENSE``)
+          "@
+
+          $assets = @(
+            "dist-stub/UnlockerStub.dll",
+            "dist-stub/UnlockerStub.dll.sha256",
+            "dist-stub/manifest.json",
+            "dist-stub/LICENSE"
+          )
+
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG @assets --clobber --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) {
+              throw "gh release upload failed with exit code $LASTEXITCODE"
+            }
+            gh release edit $env:RELEASE_TAG --title "UnlockerStub.dll ($env:UPSTREAM_VERSION)" --notes $notes --latest=false --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) {
+              throw "gh release edit failed with exit code $LASTEXITCODE"
+            }
+          } else {
+            gh release create $env:RELEASE_TAG @assets --title "UnlockerStub.dll ($env:UPSTREAM_VERSION)" --notes $notes --latest=false --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) {
+              throw "gh release create failed with exit code $LASTEXITCODE"
+            }
+          }

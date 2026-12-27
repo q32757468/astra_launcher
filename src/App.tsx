@@ -3,12 +3,19 @@ import { BackgroundCarousel } from "@/components/launcher/BackgroundCarousel";
 import { BottomPanels } from "@/components/launcher/BottomPanels";
 import { SettingsPanel } from "@/components/launcher/SettingsPanel";
 import { Sidebar, type NavKey } from "@/components/launcher/Sidebar";
+import { ToolsPanel } from "@/components/launcher/ToolsPanel";
 import { WindowControls } from "@/components/launcher/WindowControls";
+import { useFpsUnlock } from "@/hooks/useFpsUnlock";
 import { useGameSettings } from "@/hooks/useGameSettings";
 import { useLauncherBackgrounds } from "@/hooks/useLauncherBackgrounds";
 
-type LaunchNotice = { type: "success" | "error"; message: string };
+type LaunchNotice = { type: "success" | "error" | "info"; message: string };
 type SettingsNotice = { type: "success" | "error" | "info"; message: string };
+
+interface FpsRuntimeEvent {
+  level: "info" | "success" | "error";
+  message: string;
+}
 
 export function App() {
   const [activeNav, setActiveNav] = useState<NavKey>("home");
@@ -24,6 +31,7 @@ export function App() {
     resetGameDir,
     launchGame,
   } = useGameSettings();
+  const fpsUnlock = useFpsUnlock();
 
   const [launchNotice, setLaunchNotice] = useState<LaunchNotice | null>(null);
   const [settingsNotice, setSettingsNotice] = useState<SettingsNotice | null>(
@@ -54,6 +62,44 @@ export function App() {
     []
   );
 
+  useEffect(() => {
+    if (!isTauri) return;
+    let unlisten: (() => void) | null = null;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const { listen } = await import("@tauri-apps/api/event");
+        const stop = await listen<FpsRuntimeEvent>(
+          "fps-unlock-status",
+          (event) => {
+            const payload = event.payload;
+            if (!payload) return;
+            showLaunchNotice(
+              {
+                type: payload.level,
+                message: payload.message,
+              },
+              payload.level === "error" ? 6500 : 4500
+            );
+          }
+        );
+        if (cancelled) {
+          stop();
+        } else {
+          unlisten = stop;
+        }
+      } catch {
+        // Ignore event subscription errors
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [isTauri, showLaunchNotice]);
+
   const handleSelectNav = useCallback((key: NavKey) => {
     setActiveNav(key);
     setLaunchNotice(null);
@@ -77,10 +123,22 @@ export function App() {
 
     try {
       const result = await launchGame();
-      showLaunchNotice(
-        { type: "success", message: `已启动原神（${result.clientLabel}）` },
-        4000
-      );
+      if (result.fpsWarning && result.fpsMessage) {
+        showLaunchNotice(
+          { type: "error", message: `游戏已启动，但${result.fpsMessage}` },
+          6500
+        );
+      } else if (result.fpsMessage) {
+        showLaunchNotice(
+          { type: "info", message: result.fpsMessage },
+          4500
+        );
+      } else {
+        showLaunchNotice(
+          { type: "success", message: `已启动原神（${result.clientLabel}）` },
+          4000
+        );
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "启动游戏失败，请稍后重试";
@@ -119,6 +177,16 @@ export function App() {
             onRefresh={refreshSettings}
             onSaveDir={saveGameDir}
             onResetDir={resetGameDir}
+          />
+        ) : activeNav === "tools" ? (
+          <ToolsPanel
+            isTauri={fpsUnlock.isTauri}
+            state={fpsUnlock.state}
+            loading={fpsUnlock.loading}
+            checkingUpdate={fpsUnlock.checkingUpdate}
+            updateNotice={fpsUnlock.updateNotice}
+            onPatchSettings={fpsUnlock.patchSettings}
+            onCheckUpdate={() => fpsUnlock.checkForUpdate({ silent: false })}
           />
         ) : (
           <>
