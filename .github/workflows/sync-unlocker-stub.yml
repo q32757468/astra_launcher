@@ -2,8 +2,8 @@ name: Sync and Build UnlockerStub
 
 on:
   schedule:
-    # Daily check at 04:00 UTC (12:00 UTC+8)
-    - cron: "0 4 * * *"
+    # Check every 2 hours
+    - cron: "0 */2 * * *"
   workflow_dispatch:
     inputs:
       force:
