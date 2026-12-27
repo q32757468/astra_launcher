@@ -237,6 +237,85 @@ fn is_process_elevated() -> bool {
     false
 }
 
+/// Automatically relaunches the current process with administrator privileges (`runas`)
+/// if not already elevated, matching `unlockfps_nc`'s startup behavior.
+/// Returns `true` when the current process should continue running, or `false` to exit.
+#[cfg(windows)]
+pub fn ensure_elevated() -> bool {
+    // Guard against relaunch loops if elevation fails to set TokenElevation
+    if std::env::args().any(|arg| arg == "--astra-elevated") {
+        return true;
+    }
+    if is_process_elevated() {
+        return true;
+    }
+
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{WaitForSingleObject, INFINITE};
+    use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let Ok(exe_path) = std::env::current_exe() else {
+        return true;
+    };
+    let verb = to_wide_null("runas");
+    let file = to_wide_null(&exe_path.to_string_lossy());
+
+    let mut params = String::from("--astra-elevated");
+    for arg in std::env::args().skip(1) {
+        params.push(' ');
+        if arg.contains(' ') || arg.contains('\t') || arg.contains('"') {
+            params.push('"');
+            params.push_str(&arg.replace('"', "\\\""));
+            params.push('"');
+        } else {
+            params.push_str(&arg);
+        }
+    }
+    let params_wide = to_wide_null(&params);
+
+    let work_dir_wide = std::env::current_dir()
+        .ok()
+        .or_else(|| exe_path.parent().map(Path::to_path_buf))
+        .map(|p| to_wide_null(&p.to_string_lossy()));
+
+    let mut sei = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        lpVerb: PCWSTR(verb.as_ptr()),
+        lpFile: PCWSTR(file.as_ptr()),
+        lpParameters: PCWSTR(params_wide.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    if let Some(ref dir) = work_dir_wide {
+        sei.lpDirectory = PCWSTR(dir.as_ptr());
+    }
+
+    unsafe {
+        if ShellExecuteExW(&mut sei).is_err() {
+            return false;
+        }
+        if !sei.hProcess.is_invalid() {
+            // In dev (`pnpm tauri dev`), keep the unelevated parent alive until the elevated
+            // instance exits so Tauri CLI does not terminate the Vite dev server prematurely.
+            #[cfg(debug_assertions)]
+            {
+                let _ = WaitForSingleObject(sei.hProcess, INFINITE);
+            }
+            let _ = CloseHandle(sei.hProcess);
+        }
+    }
+
+    false
+}
+
+#[cfg(not(windows))]
+pub fn ensure_elevated() -> bool {
+    true
+}
+
 #[cfg(windows)]
 mod ipc {
     use super::*;

@@ -264,6 +264,10 @@ async fn fetch_genshin_backgrounds() -> Result<Vec<LauncherBackground>, String> 
     Ok(backgrounds)
 }
 
+pub fn ensure_elevated() -> bool {
+    fps_unlock::ensure_elevated()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
