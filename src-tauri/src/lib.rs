@@ -274,6 +274,7 @@ pub fn run() {
             settings::get_game_settings,
             settings::set_game_dir,
             settings::reset_game_dir,
+            settings::set_close_after_launch,
             settings::launch_game,
             fps_unlock::get_fps_unlock_state,
             fps_unlock::save_fps_unlock_settings,

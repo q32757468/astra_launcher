@@ -23,6 +23,7 @@ export interface DetectedInstall {
 export interface GameSettingsState {
   gameDir: string | null;
   source: GameDirSource;
+  closeAfterLaunch: boolean;
   validation: GameDirValidation;
   detectedInstalls: DetectedInstall[];
 }
@@ -32,6 +33,7 @@ export interface LaunchResult {
   clientLabel: string;
   fpsMessage?: string | null;
   fpsWarning?: boolean;
+  closing?: boolean;
 }
 
 export function isTauriRuntime(): boolean {
@@ -111,6 +113,31 @@ export function useGameSettings() {
     }
   }, [isTauri]);
 
+  const saveCloseAfterLaunch = useCallback(
+    async (enabled: boolean): Promise<GameSettingsState> => {
+      if (!isTauri) {
+        throw new Error("浏览器预览模式不支持保存启动设置");
+      }
+      setSettings((prev) =>
+        prev ? { ...prev, closeAfterLaunch: enabled } : prev
+      );
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const next = await invoke<GameSettingsState>("set_close_after_launch", {
+          enabled,
+        });
+        setSettings(next);
+        return next;
+      } catch (err) {
+        setSettings((prev) =>
+          prev ? { ...prev, closeAfterLaunch: !enabled } : prev
+        );
+        throw new Error(toErrorMessage(err));
+      }
+    },
+    [isTauri]
+  );
+
   const launchGame = useCallback(async (): Promise<LaunchResult> => {
     if (!isTauri) {
       throw new Error("浏览器预览模式不支持启动游戏");
@@ -135,6 +162,7 @@ export function useGameSettings() {
     refreshSettings,
     saveGameDir,
     resetGameDir,
+    saveCloseAfterLaunch,
     launchGame,
   };
 }

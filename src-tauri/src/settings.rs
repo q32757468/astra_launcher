@@ -81,6 +81,8 @@ pub(crate) struct StoredSettings {
     #[serde(default)]
     pub game_dir: Option<String>,
     #[serde(default)]
+    pub close_after_launch: bool,
+    #[serde(default)]
     pub fps_unlock: FpsUnlockSettings,
 }
 
@@ -111,6 +113,7 @@ pub struct DetectedInstall {
 pub struct GameSettingsState {
     pub game_dir: Option<String>,
     pub source: String,
+    pub close_after_launch: bool,
     pub validation: GameDirValidation,
     pub detected_installs: Vec<DetectedInstall>,
 }
@@ -122,6 +125,7 @@ pub struct LaunchResult {
     pub client_label: String,
     pub fps_message: Option<String>,
     pub fps_warning: bool,
+    pub closing: bool,
 }
 
 fn normalize_dir_string(raw: &str) -> String {
@@ -390,6 +394,7 @@ fn build_settings_state(app: &tauri::AppHandle) -> GameSettingsState {
     GameSettingsState {
         game_dir,
         source,
+        close_after_launch: stored.close_after_launch,
         validation,
         detected_installs,
     }
@@ -639,8 +644,23 @@ pub fn reset_game_dir(app: tauri::AppHandle) -> Result<GameSettingsState, String
 }
 
 #[tauri::command]
+pub fn set_close_after_launch(
+    app: tauri::AppHandle,
+    enabled: bool,
+) -> Result<GameSettingsState, String> {
+    with_settings_lock(|| {
+        let mut stored = read_stored_settings(&app);
+        stored.close_after_launch = enabled;
+        write_stored_settings(&app, &stored)
+    })?;
+
+    Ok(build_settings_state(&app))
+}
+
+#[tauri::command]
 pub async fn launch_game(app: tauri::AppHandle) -> Result<LaunchResult, String> {
     let state = build_settings_state(&app);
+    let close_after_launch = state.close_after_launch;
     let Some(game_dir) = state.game_dir else {
         return Err("尚未配置游戏启动目录，请先在系统设置中选择游戏目录".to_string());
     };
@@ -667,13 +687,23 @@ pub async fn launch_game(app: tauri::AppHandle) -> Result<LaunchResult, String> 
         .await
         .map_err(|e| format!("启动任务执行失败：{e}"))??;
 
-    let (fps_message, fps_warning) =
-        crate::fps_unlock::maybe_start_fps_unlocker(&app, pre_launch_pid);
+    let fps_outcome =
+        crate::fps_unlock::maybe_start_fps_unlocker(&app, pre_launch_pid, close_after_launch);
+
+    let closing = close_after_launch && !fps_outcome.warning;
+    if closing && !fps_outcome.attached_async {
+        let app_handle = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            app_handle.exit(0);
+        });
+    }
 
     Ok(LaunchResult {
         exe_path,
         client_label,
-        fps_message,
-        fps_warning,
+        fps_message: fps_outcome.message,
+        fps_warning: fps_outcome.warning,
+        closing,
     })
 }

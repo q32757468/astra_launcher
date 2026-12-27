@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { GameSettingsState } from "@/hooks/useGameSettings";
+import { ToggleSwitch } from "./ToggleSwitch";
 import { cn } from "@/lib/utils";
 
 interface Notice {
@@ -29,6 +30,7 @@ interface SettingsPanelProps {
   onRefresh: () => Promise<GameSettingsState | null>;
   onSaveDir: (dir: string) => Promise<GameSettingsState>;
   onResetDir: () => Promise<GameSettingsState>;
+  onSaveCloseAfterLaunch: (enabled: boolean) => Promise<GameSettingsState>;
 }
 
 const SOURCE_BADGE: Partial<
@@ -62,6 +64,7 @@ export function SettingsPanel({
   onRefresh,
   onSaveDir,
   onResetDir,
+  onSaveCloseAfterLaunch,
 }: SettingsPanelProps) {
   const [draftDir, setDraftDir] = useState(settings?.gameDir ?? "");
   const [notice, setNotice] = useState<Notice | null>(initialNotice ?? null);
@@ -209,6 +212,18 @@ export function SettingsPanel({
       showNotice({
         type: "error",
         message: err instanceof Error ? err.message : "切换目录失败",
+      });
+    }
+  };
+
+  const handleToggleCloseAfterLaunch = async (enabled: boolean) => {
+    if (!isTauri) return;
+    try {
+      await onSaveCloseAfterLaunch(enabled);
+    } catch (err) {
+      showNotice({
+        type: "error",
+        message: err instanceof Error ? err.message : "保存启动设置失败",
       });
     }
   };
@@ -451,6 +466,39 @@ export function SettingsPanel({
               </div>
             </div>
           )}
+
+          {/* Launch Behavior */}
+          <div className="flex flex-col gap-4">
+            <div className="flex items-baseline gap-1.5">
+              <h2 className="text-[15px] font-medium tracking-[0.01em] text-foreground">
+                启动行为
+              </h2>
+              <span className="font-latin-sans text-[10.5px] font-normal tracking-[0.04em] text-muted-foreground">
+                / LAUNCH BEHAVIOR
+              </span>
+            </div>
+
+            <div className="flex flex-col overflow-hidden rounded-[12px] border border-border bg-white/55">
+              <div className="flex items-center justify-between gap-6 px-5 py-4">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[13.5px] font-medium text-foreground">
+                    启动游戏后自动关闭启动器
+                  </span>
+                  <span className="text-[12px] text-muted-foreground">
+                    默认关闭。开启后，成功启动游戏将自动退出启动器；若同时开启了帧率解锁，将在解帧组件附加完成后再自动关闭。
+                  </span>
+                </div>
+                <ToggleSwitch
+                  checked={settings?.closeAfterLaunch ?? false}
+                  disabled={!isTauri || loading}
+                  label="启动游戏后自动关闭启动器"
+                  onChange={(enabled) =>
+                    void handleToggleCloseAfterLaunch(enabled)
+                  }
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </Card>
     </section>

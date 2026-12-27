@@ -660,40 +660,61 @@ fn emit_runtime_event(app: &tauri::AppHandle, level: &str, message: String) {
     );
 }
 
+pub(crate) struct FpsLaunchOutcome {
+    pub message: Option<String>,
+    pub warning: bool,
+    pub attached_async: bool,
+}
+
 /// Validates preconditions and starts background attachment if FPS unlock is enabled.
-/// Returns an optional immediate status/warning message to display alongside launch feedback.
+/// When `exit_after_attach` is true, exits the launcher shortly after injection succeeds.
 pub(crate) fn maybe_start_fps_unlocker(
     app: &tauri::AppHandle,
     pre_launch_pid: Option<u32>,
-) -> (Option<String>, bool) {
+    exit_after_attach: bool,
+) -> FpsLaunchOutcome {
     let stored = read_stored_settings(app);
     let fps_settings = stored.fps_unlock.sanitize();
     if !fps_settings.enabled {
-        return (None, false);
+        return FpsLaunchOutcome {
+            message: None,
+            warning: false,
+            attached_async: false,
+        };
     }
 
     let Ok(dll_path) = stub_dll_path(app) else {
-        return (Some("无法定位解帧组件目录".to_string()), true);
+        return FpsLaunchOutcome {
+            message: Some("无法定位解帧组件目录".to_string()),
+            warning: true,
+            attached_async: false,
+        };
     };
     if !dll_path.is_file() {
-        return (
-            Some("尚未下载 UnlockerStub.dll，请前往「扩展工具」检查更新".to_string()),
-            true,
-        );
+        return FpsLaunchOutcome {
+            message: Some("尚未下载 UnlockerStub.dll，请前往「扩展工具」检查更新".to_string()),
+            warning: true,
+            attached_async: false,
+        };
     }
 
     if !is_process_elevated() {
-        return (
-            Some("开启解帧需要管理员权限，请以管理员身份运行启动器".to_string()),
-            true,
-        );
+        return FpsLaunchOutcome {
+            message: Some("开启解帧需要管理员权限，请以管理员身份运行启动器".to_string()),
+            warning: true,
+            attached_async: false,
+        };
     }
 
     if ATTACH_IN_PROGRESS
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_err()
     {
-        return (Some("正在附加解帧组件，请稍候…".to_string()), false);
+        return FpsLaunchOutcome {
+            message: Some("正在附加解帧组件，请稍候…".to_string()),
+            warning: false,
+            attached_async: true,
+        };
     }
 
     let target_fps = fps_settings.target_fps;
@@ -701,12 +722,22 @@ pub(crate) fn maybe_start_fps_unlocker(
     std::thread::spawn(move || {
         let _guard = FlagResetGuard(&ATTACH_IN_PROGRESS);
         match ipc::attach_stub(&dll_path, &fps_settings, pre_launch_pid) {
-            Ok(msg) => emit_runtime_event(&app_handle, "success", msg),
+            Ok(msg) => {
+                emit_runtime_event(&app_handle, "success", msg);
+                if exit_after_attach {
+                    std::thread::sleep(Duration::from_millis(300));
+                    app_handle.exit(0);
+                }
+            }
             Err(err) => emit_runtime_event(&app_handle, "error", err),
         }
     });
 
-    (Some(format!("正在附加解帧（{target_fps} FPS）…")), false)
+    FpsLaunchOutcome {
+        message: Some(format!("正在附加解帧（{target_fps} FPS）…")),
+        warning: false,
+        attached_async: true,
+    }
 }
 
 #[tauri::command]

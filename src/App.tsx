@@ -29,6 +29,7 @@ export function App() {
     refreshSettings,
     saveGameDir,
     resetGameDir,
+    saveCloseAfterLaunch,
     launchGame,
   } = useGameSettings();
   const fpsUnlock = useFpsUnlock();
@@ -133,6 +134,14 @@ export function App() {
           { type: "info", message: result.fpsMessage },
           4500
         );
+      } else if (result.closing) {
+        showLaunchNotice(
+          {
+            type: "success",
+            message: `已启动原神（${result.clientLabel}），即将关闭启动器`,
+          },
+          4000
+        );
       } else {
         showLaunchNotice(
           { type: "success", message: `已启动原神（${result.clientLabel}）` },
@@ -177,6 +186,7 @@ export function App() {
             onRefresh={refreshSettings}
             onSaveDir={saveGameDir}
             onResetDir={resetGameDir}
+            onSaveCloseAfterLaunch={saveCloseAfterLaunch}
           />
         ) : activeNav === "tools" ? (
           <ToolsPanel
