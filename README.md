@@ -17,14 +17,12 @@
 pnpm install
 pnpm tauri dev
 pnpm tauri build
+pnpm tauri:build:fast # 快速构建（跳过打包，适合本地快速使用）
 ```
 
 ## 开源项目与致谢
 
 - [34736384/genshin-fps-unlock](https://github.com/34736384/genshin-fps-unlock)（`netcore` 分支）— 帧率解锁方案与 `UnlockerStub.dll` 上游源码（由 GitHub Actions 定时同步构建并发布至 Releases）
-- [Tauri](https://github.com/tauri-apps/tauri) — 桌面应用框架
-- [React](https://github.com/facebook/react) / [Vite](https://github.com/vitejs/vite) / [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss)
-- [Radix UI](https://github.com/radix-ui/primitives) / [shadcn/ui](https://github.com/shadcn-ui/ui) / [Lucide](https://github.com/lucide-icons/lucide)
 
 ## 字体许可
 
