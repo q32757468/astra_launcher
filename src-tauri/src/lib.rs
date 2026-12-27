@@ -203,11 +203,6 @@ async fn cache_backgrounds(
 }
 
 #[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
-#[tauri::command]
 async fn fetch_genshin_backgrounds() -> Result<Vec<LauncherBackground>, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -272,9 +267,7 @@ pub fn ensure_elevated() -> bool {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            greet,
             fetch_genshin_backgrounds,
             get_cached_background,
             cache_backgrounds,
