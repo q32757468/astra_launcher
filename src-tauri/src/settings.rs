@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
