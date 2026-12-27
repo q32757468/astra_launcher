@@ -152,8 +152,8 @@
 /* Left sidebar: frosted acrylic refracting the edge-mirrored ambient artwork with gentle left-to-right falloff */
 .sidebar-surface {
   background: var(--sidebar-bg);
-  backdrop-filter: blur(38px) saturate(155%) brightness(1.06);
   -webkit-backdrop-filter: blur(38px) saturate(155%) brightness(1.06);
+  backdrop-filter: blur(38px) saturate(155%) brightness(1.06);
   border-right: 1px solid var(--sidebar-border);
 }
 
@@ -162,8 +162,8 @@
   position: relative;
   border-radius: 14px !important;
   background: var(--glass-bg) !important;
-  backdrop-filter: blur(24px) saturate(145%) brightness(1.06);
   -webkit-backdrop-filter: blur(24px) saturate(145%) brightness(1.06);
+  backdrop-filter: blur(24px) saturate(145%) brightness(1.06);
   border: 1px solid var(--glass-border) !important;
   box-shadow: var(--glass-shadow) !important;
 }
