@@ -18,7 +18,7 @@ import type {
 } from "@/hooks/useFpsUnlock";
 import { cn } from "@/lib/utils";
 
-const FPS_PRESETS = [60, 90, 120, 144, 165, 240];
+const FPS_PRESETS = [60, 116, 120, 144, 165, 240];
 const SLIDER_MIN = 10;
 const SLIDER_MAX = 360;
 
@@ -209,9 +209,9 @@ export function ToolsPanel({
       aria-label="扩展工具"
       className="relative z-10 flex h-full w-full flex-col overflow-hidden px-5 pt-11 pb-5"
     >
-      <Card className="glass-card flex h-full w-full flex-1 flex-col gap-0 overflow-hidden rounded-[14px] border-0 bg-transparent text-card-foreground shadow-none">
+      <Card className="glass-card flex h-full w-full flex-1 flex-col gap-0 overflow-hidden rounded-[14px] border-0 bg-transparent py-0 text-card-foreground shadow-none">
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 px-8 pt-6 pb-5">
+        <div className="flex shrink-0 items-center justify-between gap-4 px-8 py-4">
           <div className="flex items-baseline gap-2">
             <h1 className="text-[19px] font-medium tracking-[0.01em] text-foreground">
               扩展工具

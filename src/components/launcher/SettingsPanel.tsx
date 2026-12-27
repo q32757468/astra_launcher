@@ -224,9 +224,9 @@ export function SettingsPanel({
       aria-label="系统设置"
       className="relative z-10 flex h-full w-full flex-col overflow-hidden px-5 pt-11 pb-5"
     >
-      <Card className="glass-card flex h-full w-full flex-1 flex-col gap-0 overflow-hidden rounded-[14px] border-0 bg-transparent text-card-foreground shadow-none">
+      <Card className="glass-card flex h-full w-full flex-1 flex-col gap-0 overflow-hidden rounded-[14px] border-0 bg-transparent py-0 text-card-foreground shadow-none">
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 px-8 pt-6 pb-5">
+        <div className="flex shrink-0 items-center justify-between gap-4 px-8 py-4">
           <div className="flex items-baseline gap-2">
             <h1 className="text-[19px] font-medium tracking-[0.01em] text-foreground">
               系统设置

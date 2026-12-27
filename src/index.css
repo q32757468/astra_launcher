@@ -405,3 +405,36 @@
     animation: none;
   }
 }
+
+/* Minimal translucent scrollbar matching the frosted glass theme (WebView2 / Chromium) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 6px 0;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(54, 62, 124, 0.2);
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  background-clip: padding-box;
+  transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(54, 62, 124, 0.38);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: rgba(54, 62, 124, 0.52);
+}
+
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  background: transparent;
+}
