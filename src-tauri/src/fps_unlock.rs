@@ -252,6 +252,7 @@ pub fn ensure_elevated() -> bool {
 
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::CloseHandle;
+    #[cfg(debug_assertions)]
     use windows::Win32::System::Threading::{WaitForSingleObject, INFINITE};
     use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;

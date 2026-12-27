@@ -582,16 +582,16 @@ fn launch_executable(exe_path: &str, work_dir: &str) -> Result<(), String> {
     std::thread::spawn(move || {
         match launch_via_explorer(&exe, &dir) {
             Ok(()) => return Ok(()),
-            Err(err) => {
+            Err(_err) => {
                 #[cfg(debug_assertions)]
-                eprintln!("[launch_game] explorer shell launch failed: {err}");
+                eprintln!("[launch_game] explorer shell launch failed: {_err}");
             }
         }
         match launch_with_breakaway(&exe, &dir) {
             Ok(()) => return Ok(()),
-            Err(err) => {
+            Err(_err) => {
                 #[cfg(debug_assertions)]
-                eprintln!("[launch_game] breakaway launch failed: {err}");
+                eprintln!("[launch_game] breakaway launch failed: {_err}");
             }
         }
         launch_via_shell_execute(&exe, &dir)
