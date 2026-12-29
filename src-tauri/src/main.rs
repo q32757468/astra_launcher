@@ -2,8 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    if !tauri_app_lib::ensure_elevated() {
+    if !astra_launcher_lib::ensure_elevated() {
         return;
     }
-    tauri_app_lib::run()
+    astra_launcher_lib::run()
 }
